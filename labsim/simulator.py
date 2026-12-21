@@ -4,13 +4,15 @@ Nothing here touches the disk or waits: tick() only changes the Lab in memory.
 """
 
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
+from labsim import faults
+
 TICK_SECONDS = 10
 HISTORY_LENGTH = 20    # past readings kept for each client
-METRICS_LOG_TICKS = 6  # write the metrics in the log once a minute
+LOG_EVERY_TICKS = 6    # write metrics and fault messages in the log once a minute
 
 # A client is a plain dict, so it goes to and from JSON without conversions.
 Client = dict[str, Any]
@@ -48,6 +50,7 @@ class Lab:
     clients: dict[str, Client]
     ticks: int = 0
     jobs_created: int = 0
+    active_faults: dict[str, str] = field(default_factory=dict)  # client -> fault
 
 
 def iso(moment: datetime) -> str:
@@ -81,18 +84,46 @@ def new_job(lab: Lab) -> dict[str, Any]:
     }
 
 
+def start_fault(lab: Lab, client_name: str, fault: str) -> dict[str, str]:
+    """Break a client and return the event to record. One fault per client at a time."""
+    event = {"time": iso(lab.now), "type": "fault_injected", "client": client_name, "fault": fault}
+    if client_name in lab.active_faults:
+        event["type"] = "fault_ignored"
+        event["reason"] = f"{client_name} already has {lab.active_faults[client_name]}"
+    else:
+        lab.active_faults[client_name] = fault
+    return event
+
+
+def start_random_faults(lab: Lab, faults_per_hour: float) -> list[dict[str, str]]:
+    """Break healthy clients at random, faults_per_hour times each on average."""
+    chance_per_tick = faults_per_hour * TICK_SECONDS / 3600
+    return [
+        start_fault(lab, name, lab.rng.choice(faults.FAULT_NAMES))
+        for name in lab.clients
+        if name not in lab.active_faults and lab.rng.random() < chance_per_tick
+    ]
+
+
 def tick(lab: Lab) -> dict[str, list[str]]:
     """Advance the lab by TICK_SECONDS and return the new log lines of each client."""
     lab.now += timedelta(seconds=TICK_SECONDS)
     lab.ticks += 1
     logs: dict[str, list[str]] = {}
     for name, client in lab.clients.items():
+        fault = lab.active_faults.get(name)
+        if fault == "offline":
+            continue  # nothing is reported: every value stays as it was, heartbeat included
+        abnormal_values, fault_messages = {}, []
+        if fault:
+            abnormal_values, fault_messages = faults.EFFECTS[fault](client)
+
         save_reading(client)
         messages = update_job(lab, client)
-        update_metrics(lab, client)
+        update_metrics(lab, client, abnormal_values)
         client["last_heartbeat"] = iso(lab.now)
-        if lab.ticks % METRICS_LOG_TICKS == 0:
-            messages.append(metrics_message(client))
+        if lab.ticks % LOG_EVERY_TICKS == 0:
+            messages += [metrics_message(client), *fault_messages]
         logs[name] = [f"{iso(lab.now)} {message}" for message in messages]
     return logs
 
@@ -120,11 +151,15 @@ def update_job(lab: Lab, client: Client) -> list[str]:
     return []
 
 
-def update_metrics(lab: Lab, client: Client) -> None:
-    """Move every metric 30% of the way to its normal value, plus some noise."""
+def update_metrics(lab: Lab, client: Client, abnormal_values: dict[str, float]) -> None:
+    """Move every metric 30% of the way to its target, plus some noise.
+
+    The target is the normal value, unless a fault imposes an abnormal one.
+    """
     busy = client["job"]["status"] == "running"
     for metric, (idle_value, busy_value, noise) in METRICS.items():
-        target = busy_value if busy else idle_value
+        normal_value = busy_value if busy else idle_value
+        target = abnormal_values.get(metric, normal_value)
         value = client[metric] + 0.3 * (target - client[metric]) + lab.rng.gauss(0, noise)
         client[metric] = round(max(value, 0.0), 2)
 

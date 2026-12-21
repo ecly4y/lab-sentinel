@@ -40,3 +40,27 @@ Decisions, in the order they were taken, and the reason for each one.
   during steady jobs: with only 20 similar readings the standard deviation is
   sometimes tiny, so normal noise looks extreme. The hottest of these GPUs was at
   76.1 C, so also asking for a minimum temperature would remove them.
+
+## Step 3: first faults and `inject`
+
+- **A fault changes where a metric is heading, not its value.** `disk_full` returns
+  "the disk goes towards 98.5%", and `update_metrics` moves it there with the same
+  formula used for a healthy client. The symptom appears gradually, and when the
+  fault is repaired the value goes back to normal gradually too.
+- **Each fault is a function of the client, listed in the `EFFECTS` dictionary.** It
+  returns values and log messages without changing anything, so it is easy to test.
+  Adding a fault means writing one function and one dictionary entry.
+- **`offline` is the exception, handled in `tick()`.** An offline machine does not send
+  wrong values, it sends none: the last ones stay in the file and the heartbeat ages.
+- **`inject` leaves a file in `state/commands/`, `run` applies it.** This keeps one
+  writer for `clients.json`. There is one file per request, named by time, so requests
+  stay in order and two of them cannot overwrite each other.
+- **One fault per client at a time.** A second one is ignored and recorded. In the
+  evaluation every detected problem then has exactly one known cause.
+- **`events.jsonl` is the truth, `clients.json` only the symptoms.** The word "fault"
+  never appears in what the monitor reads, otherwise the evaluation would be rigged.
+- **`clients.json` also contains the simulated time.** The monitor compares it with
+  the last heartbeat; the clock of the real computer would be wrong at any speed but 1.
+- **`--fault-rate` is in faults per client per simulated hour.** It does not depend on
+  the length of a tick. Checked: rate 2 on 6 clients for 24 hours gave 292 faults, 288
+  expected.

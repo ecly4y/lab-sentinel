@@ -7,7 +7,7 @@
   written and why, and leave them parts to write.
 - The lab is simulated and generic: no references to real companies' internal systems.
 - The monitor (`labmon`) and the skill never read the simulator's ground truth
-  (active faults, `state/events.jsonl`). Only the evaluation script does.
+  (`state/events.jsonl`). Only the evaluation script does.
 
 ## Roadmap
 
