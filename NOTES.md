@@ -64,3 +64,15 @@ Decisions, in the order they were taken, and the reason for each one.
 - **`--fault-rate` is in faults per client per simulated hour.** It does not depend on
   the length of a tick. Checked: rate 2 on 6 clients for 24 hours gave 292 faults, 288
   expected.
+
+## Session 1 review
+
+- **`gpu_overheat` heads to 96 C, not to the alarm threshold of 90.** The temperature
+  always moves by a few degrees. Heading to exactly 90 it would sit on the threshold:
+  measured over 100 simulated hours, only half of the readings are above 90 and the
+  alarm would switch off 46 times per hour. At 96 every reading stays above it.
+- **Below 90 C the log only has a warning.** A GPU can be warm because it is working
+  hard, so warm is not yet a fault.
+- **An offline client is recognised by its heartbeat, not by its values.** The values are
+  the last ones it sent, so they look healthy. The sign is `last_heartbeat` falling
+  behind the `time` at the top of `clients.json`.
