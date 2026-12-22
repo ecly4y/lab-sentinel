@@ -21,8 +21,18 @@ def disk_full(client: dict[str, Any]) -> Effect:
     return {"disk_used_pct": 98.5}, [message]
 
 
+def gpu_overheat(client: dict[str, Any]) -> Effect:
+    """Temp over the critical threshold, overheat."""
+    if client["gpu_temp_c"] < 90:
+        message = "WARN gpu: too hot, fan speed too slow or dust"
+    else:
+        message = "ERROR gpu: not working properly, thermal throttling"
+    return {"gpu_temp_c": 96}, [message]
+
+
 EFFECTS = {
     "disk_full": disk_full,
+    "gpu_overheat": gpu_overheat,
 }
 
 FAULT_NAMES = ("offline", *EFFECTS)
