@@ -128,6 +128,11 @@ def tick(lab: Lab) -> dict[str, list[str]]:
     return logs
 
 
+def snapshot(lab: Lab) -> dict[str, Any]:
+    """What the monitor can see: the clients, and the time to know how old a heartbeat is."""
+    return {"time": iso(lab.now), "clients": lab.clients}
+
+
 def save_reading(client: Client) -> None:
     """Copy the current values into the history, before the tick replaces them."""
     reading = {"time": client["last_heartbeat"]}

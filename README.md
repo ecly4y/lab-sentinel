@@ -31,3 +31,15 @@ python3 -m labsim inject client-03 disk_full
 ```bash
 tail -f state/logs/client-03.log
 ```
+
+Ask the monitor what is wrong (add `--json` for the version other programs read):
+
+```bash
+python3 -m labmon check
+```
+
+Run the tests:
+
+```bash
+pytest
+```

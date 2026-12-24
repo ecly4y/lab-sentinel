@@ -26,9 +26,7 @@ def run(speed: float, max_ticks: int | None, seed: int | None, fault_rate: float
         logs = simulator.tick(lab)
         for client_name, lines in logs.items():
             storage.append_log(storage.STATE_DIR, client_name, lines)
-        # The monitor needs the simulated time to know how old a heartbeat is.
-        snapshot = {"time": simulator.iso(lab.now), "clients": lab.clients}
-        storage.write_json(storage.STATE_DIR / "clients.json", snapshot)
+        storage.write_json(storage.STATE_DIR / "clients.json", simulator.snapshot(lab))
         print_summary(lab)
         time.sleep(simulator.TICK_SECONDS / speed)
 

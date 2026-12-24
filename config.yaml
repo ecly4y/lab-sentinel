@@ -1,0 +1,4 @@
+# Thresholds used by "python -m labmon check"
+heartbeat_max_age_s: 60  # seconds without a heartbeat
+disk_max_pct: 95         # percentage of the disk in use
+gpu_max_c: 90            # degrees Celsius

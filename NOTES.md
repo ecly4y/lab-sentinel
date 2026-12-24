@@ -76,3 +76,19 @@ Decisions, in the order they were taken, and the reason for each one.
 - **An offline client is recognised by its heartbeat, not by its values.** The values are
   the last ones it sent, so they look healthy. The sign is `last_heartbeat` falling
   behind the `time` at the top of `clients.json`.
+
+## Step 4: detector, first rules
+
+- **A rule is a function: client in, anomaly or None out.** Rules are kept in the
+  `RULES` list, and `find_anomalies` runs all of them on every client. As with faults,
+  adding one means one function and one entry.
+- **Thresholds are in `config.yaml`.** They can be changed without touching the code.
+- **`labmon` does not import `labsim`.** It only reads `clients.json`, so it could watch
+  a real lab that writes the same file.
+- **Every anomaly carries its evidence and since when.** A person, or Claude, can check
+  it without looking at the code. "Since when" comes from the history, so it goes back
+  20 readings (200 seconds) at most.
+- **Tests break a client in memory and never wait.** They check that the right problem is
+  found and that nothing else is: the comparison is with the whole list of anomalies.
+- **Rules for hung jobs and driver errors will come with their faults,** so that each
+  rule has a fault to be tested with.
