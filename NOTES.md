@@ -92,3 +92,6 @@ Decisions, in the order they were taken, and the reason for each one.
   found and that nothing else is: the comparison is with the whole list of anomalies.
 - **Rules for hung jobs and driver errors will come with their faults,** so that each
   rule has a fault to be tested with.
+- **Offline means silent for more than 60 seconds,** so 60 exactly is still fine. The age
+  is the lab's time minus the last heartbeat.
+- **`since` is always text, copied from the client,** because JSON has no type for dates.

@@ -41,8 +41,24 @@ def check_gpu_temperature(client: Client, now: datetime, config: Config) -> Anom
     }
 
 
+def check_heartbeat(client: Client, now: datetime, config: Config) -> Anomaly | None:
+    """Checking if the pc is online."""
+    last = datetime.fromisoformat(client["last_heartbeat"])
+    age = (now - last).total_seconds()
+    limit = config["heartbeat_max_age_s"]
+    if age <= limit:
+        return None
+    return {
+        "client": client["name"],
+        "type": "offline",
+        "severity": "critical",
+        "evidence": f"not responding for {age:.0f} s, limit {limit} s",
+        "since": client["last_heartbeat"],
+    }
+
+
 # Every rule in this list runs on every client.
-RULES = [check_disk, check_gpu_temperature]
+RULES = [check_disk, check_gpu_temperature, check_heartbeat]
 
 
 def over_limit_since(client: Client, metric: str, limit: float) -> str:
